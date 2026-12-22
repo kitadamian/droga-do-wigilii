@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Droga do Wigilii — gra o tradycjach świątecznych</title>
+<style>
+  :root{
+    --bg:#fdf7ee; --bg2:#ffffff; --card:#ffffff; --text:#2b2118; --muted:#6b5d4f;
+    --accent:#a02128; --accent2:#2e5d3b; --gold:#b8860b; --line:#e6dccd;
+    --shadow:0 4px 16px rgba(80,60,30,.12); --ok:#2e7d32; --bad:#c62828;
+    --starfield:#0d1b3d; --snow:#ffffff;
+  }
+  html[data-theme="dark"]{
+    --bg:#141821; --bg2:#1b2130; --card:#202839; --text:#e8e4da; --muted:#a49b8c;
+    --accent:#e05a63; --accent2:#5fae7d; --gold:#e2b53e; --line:#33405a;
+    --shadow:0 4px 16px rgba(0,0,0,.45); --ok:#66bb6a; --bad:#ef5350;
+    --starfield:#060a18;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.55; min-height:100vh;
+  }
+  header{
+    background:linear-gradient(160deg,var(--accent) 0%,var(--accent2) 130%);
+    color:#fff; padding:18px 16px 0; position:sticky; top:0; z-index:50;
+    box-shadow:var(--shadow);
+  }
+  .hrow{display:flex; align-items:center; gap:12px; flex-wrap:wrap; max-width:1000px; margin:0 auto;}
+  header h1{font-size:1.25rem; margin:0 8px 0 0; font-weight:800; letter-spacing:.3px; flex:1; min-width:180px}
+  .ctrl{
+    display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.35); color:#fff; border-radius:999px;
+    padding:6px 12px; font-size:.85rem; cursor:pointer; user-select:none;
+  }
+  .ctrl[aria-pressed="true"]{background:rgba(255,255,255,.35)}
+  nav{max-width:1000px; margin:10px auto 0; display:flex; gap:4px; overflow-x:auto; padding-bottom:0}
+  nav button{
+    background:transparent; border:none; color:#fff; opacity:.75; padding:10px 14px;
+    font-size:.92rem; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;
+    font-family:inherit;
+  }
+  nav button[aria-selected="true"]{opacity:1; font-weight:700; border-bottom-color:#fff}
+  main{max-width:1000px; margin:0 auto; padding:18px 14px 60px}
+  section[hidden]{display:none}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:16px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  .card h2{margin:0 0 8px; font-size:1.15rem}
+  .card h3{margin:0 0 6px; font-size:1.02rem}
+  .muted{color:var(--muted); font-size:.9rem}
+  a{color:var(--accent)}
+  .btn{
+    display:inline-block; background:var(--accent); color:#fff; border:none; border-radius:10px;
+    padding:11px 20px; font-size:1rem; cursor:pointer; font-family:inherit; font-weight:700;
+    margin:4px 6px 4px 0; transition:transform .08s;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.alt{background:var(--accent2)}
+  .btn.ghost{background:transparent; color:var(--text); border:1px solid var(--line)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .stars{color:var(--gold); letter-spacing:2px}
+  .missions{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px}
+  .mission{
+    display:flex; flex-direction:column; gap:6px; text-align:left; background:var(--card);
+    border:1px solid var(--line); border-radius:14px; padding:14px; cursor:pointer;
+    font-family:inherit; color:var(--text); box-shadow:var(--shadow);
+  }
+  .mission.locked{opacity:.5; cursor:not-allowed}
+  .mission .mtitle{font-weight:800; font-size:1.02rem}
+  .badge{font-size:.72rem; background:var(--accent2); color:#fff; border-radius:999px; padding:2px 10px; align-self:flex-start}
+  /* game area */
+  #playArea{min-height:340px}
+  .gamedesc{margin:0 0 12px}
+  .qtext{font-size:1.12rem; font-weight:700; margin:8px 0 14px}
+  .opt{
+    display:block; width:100%; text-align:left; margin-bottom:10px; padding:13px 15px;
+    border-radius:12px; border:2px solid var(--line); background:var(--bg2); color:var(--text);
+    font-size:.98rem; cursor:pointer; font-family:inherit;
+  }
+  .opt.correct{border-color:var(--ok); background:color-mix(in srgb,var(--ok) 14%,var(--bg2))}
+  .opt.wrong{border-color:var(--bad); background:color-mix(in srgb,var(--bad) 12%,var(--bg2))}
+  .factbox{
+    border-left:4px solid var(--gold); background:color-mix(in srgb,var(--gold) 9%,var(--card));
+    padding:10px 14px; border-radius:0 10px 10px 0; margin:10px 0; font-size:.93rem;
+  }
+  .progress{height:8px; background:var(--line); border-radius:999px; overflow:hidden; margin:8px 0 16px}
+  .progress>div{height:100%; background:var(--accent2); transition:width .3s}
+  .arena{
+    position:relative; height:300px; background:var(--bg2); border:2px dashed var(--line);
+    border-radius:14px; overflow:hidden; touch-action:manipulation;
+  }
+  .clutter{position:absolute; font-size:1.7rem; cursor:pointer; user-select:none; animation:pop .25s}
+  @keyframes pop{from{transform:scale(.3); opacity:0}to{transform:scale(1); opacity:1}}
+  .memgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:480px}
+  .mem{
+    aspect-ratio:3/4; border-radius:12px; border:2px solid var(--line); background:var(--accent);
+    color:transparent; font-size:1.9rem; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; transition:transform .15s, background .15s; padding:0;
+  }
+  html[data-theme="dark"] .mem{background:#3a2430}
+  .mem.flip{background:var(--bg2); color:var(--text); border-color:var(--gold)}
+  .mem.done{background:color-mix(in srgb,var(--ok) 18%,var(--bg2)); color:var(--text); border-color:var(--ok); cursor:default}
+  .starfield{position:absolute; inset:0; background:var(--starfield); border-radius:14px; overflow:hidden}
+  .star-dot{position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; opacity:.7}
+  #bigStar{position:absolute; font-size:2.6rem; cursor:pointer; filter:drop-shadow(0 0 12px #ffe082); animation:pop .2s}
+  .oplatek{font-size:2.2rem; text-align:center; margin:8px 0}
+  table{width:100%; border-collapse:collapse; font-size:.92rem}
+  th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+  .searchbox{width:100%; padding:12px 14px; font-size:1rem; border-radius:12px; border:2px solid var(--line);
+    background:var(--bg2); color:var(--text); font-family:inherit; margin-bottom:12px}
+  .recipe h3{margin-bottom:2px}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
+  .chip{font-size:.75rem; border:1px solid var(--line); border-radius:999px; padding:3px 10px; color:var(--muted)}
+  .linklist{list-style:none; padding:0; margin:0}
+  .linklist li{padding:10px 0; border-bottom:1px solid var(--line)}
+  .linklist .lsrc{display:block; font-size:.8rem; color:var(--muted)}
+  .alert{border:2px solid var(--gold); border-radius:12px; padding:12px 14px; font-size:.9rem; margin-bottom:14px;
+    background:color-mix(in srgb,var(--gold) 8%,var(--card))}
+  footer{max-width:1000px; margin:0 auto; padding:16px 14px 30px; color:var(--muted); font-size:.82rem}
+  .finalmsg{text-align:center; padding:20px 8px}
+  .finalmsg .big{font-size:2.6rem}
+  @media (max-width:560px){
+    header h1{font-size:1.05rem}
+    .memgrid{grid-template-columns:repeat(3,1fr)}
+    .arena{height:260px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <span style="font-size:1.6rem" aria-hidden="true">🎄</span>
+    <h1>Droga do Wigilii</h1>
+    <button class="ctrl" id="btnMusic" aria-pressed="false" title="Muzyka w tle">🎵 Muzyka</button>
+    <button class="ctrl" id="btnSfx" aria-pressed="true" title="Efekty dźwiękowe">🔔 Dźwięki</button>
+    <button class="ctrl" id="btnTheme" aria-pressed="false" title="Tryb ciemny">🌙 Tryb ciemny</button>
+  </div>
+  <nav role="tablist" aria-label="Sekcje">
+    <button role="tab" aria-selected="true" data-tab="gra">🎮 Gra</button>
+    <button role="tab" aria-selected="false" data-tab="wiedza">📖 Ciekawostki</button>
+    <button role="tab" aria-selected="false" data-tab="przepisy">🍲 Przepisy</button>
+    <button role="tab" aria-selected="false" data-tab="zrodla">🎓 Materiały</button>
+    <button role="tab" aria-selected="false" data-tab="spolecznosci">👥 Społeczności</button>
+    <button role="tab" aria-selected="false" data-tab="autor">ℹ️ O autorze</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== GRA ==================== -->
+  <section id="tab-gra">
+    <div class="card">
+      <h2>🎮 Droga do Wigilii — 6 zadań świątecznych</h2>
+      <p class="muted">Zaliczaj kolejne etapy przygotowań: od porządków, przez choinkę i quizy, aż po pierwszą gwiazdkę i wieczerzę. Za każde zadanie dostajesz gwiazdki (1–3). Postęp zapisuje się na Twoim urządzeniu.</p>
+      <div class="progress" aria-hidden="true"><div id="progBar" style="width:0%"></div></div>
+      <p class="muted" id="scoreLine"></p>
+      <div class="missions" id="missionList"></div>
+    </div>
+    <div class="card" id="playArea" hidden></div>
+  </section>
+
+  <!-- ==================== WIEDZA ==================== -->
+  <section id="tab-wiedza" hidden>
+    <div class="alert">💡 Ciekawostki oparto na oficjalnych źródłach (linki pod każdą). Wiedzę o tradycjach świata oznaczono dodatkowo, bo nie każda ma dedykowane polskie źródło urzędowe.</div>
+    <div id="factList"></div>
+  </section>
+
+  <!-- ==================== PRZEPISY ==================== -->
+  <section id="tab-przepisy" hidden>
+    <div class="card">
+      <h2>🍲 Szukaj przepisów wigilijnych</h2>
+      <p class="muted">Tradycja mówi o 12 postnych potrawach — na pamiątkę 12 apostołów i 12 miesięcy roku (zob. NID). Wpisz nazwę dania lub składnik (np. „mak”, „karp”, „grzyby”). Każde danie ma odnośnik do sprawdzonej strony z pełnym przepisem.</p>
+      <input class="searchbox" id="recipeSearch" type="search" placeholder="np. barszcz, kutia, śledzie, makowiec…" aria-label="Szukaj przepisu"/>
+      <div id="recipeList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== ŹRÓDŁA ==================== -->
+  <section id="tab-zrodla" hidden>
+    <div class="card">
+      <h2>🎓 Darmowe materiały dydaktyczne i oficjalne źródła</h2>
+      <p class="muted">Wszystkie poniższe łącza pochodzą z instytucji publicznych, muzeów i uczelni. Linki zweryfikowano w dniu 22.12.2026.</p>
+      <ul class="linklist">
+        <li><a href="https://zpe.gov.pl/a/zwyczaje-i-tradycje-wigilijne/DK4X9NjCg" target="_blank" rel="noopener">ZPE.gov.pl — scenariusz lekcji „Zwyczaje i tradycje Wigilijne”</a><span class="lsrc">Zintegrowana Platforma Edukacyjna (Ministerstwo Edukacji) — darmowe materiały dla szkół</span></li>
+        <li><a href="https://zpe.gov.pl/a/boze-narodzenie/D3BYC7Dw3" target="_blank" rel="noopener">ZPE.gov.pl — scenariusz lekcji „Boże Narodzenie”</a><span class="lsrc">edukacja wczesnoszkolna, tradycje i obrzędy</span></li>
+        <li><a href="https://www.gov.pl/web/zdalnelekcje/tydzien-16--obchodzimy-swieta" target="_blank" rel="noopener">Gov.pl — Zdalne lekcje: „Obchodzimy święta” (tradycje w Polsce i na świecie)</a><span class="lsrc">quizy, kolorowanki i filmy oficjalnego portalu rządowego</span></li>
+        <li><a href="https://www.gov.pl/web/kultura/w-oczekiwaniu-na-pierwsza-gwiazdke" target="_blank" rel="noopener">Ministerstwo Kultury i Dziedzictwa Narodowego — „W oczekiwaniu na pierwszą gwiazdkę. Opowieść o polskiej Wigilii”</a><span class="lsrc">wystawa o symbolice stołu, sianka pod obrusem, pustego nakrycia i 12 potraw</span></li>
+        <li><a href="https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco" target="_blank" rel="noopener">MKiDN — „Wigilia wpisana na Listę Niematerialnego Dziedzictwa UNESCO” (1.12.2026)</a><span class="lsrc">wspólna nominacja Polski, Litwy i Ukrainy</span></li>
+        <li><a href="https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/" target="_blank" rel="noopener">Narodowy Instytut Dziedzictwa — bożonarodzeniowe i noworoczne tradycje na Krajowej liście niematerialnego dziedzictwa kulturowego</a><span class="lsrc">9 świątecznych elementów na liście prowadzonej od 2013 r.</span></li>
+        <li><a href="https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/" target="_blank" rel="noopener">NID — „Tradycje Wigilii Bożego Narodzenia w Polsce” (opis zjawiska nr 108)</a><span class="lsrc">gwiazdka, 12 potraw, kolędy, Pasterka, prezenty i kolędnicy</span></li>
+        <li><a href="https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/" target="_blank" rel="noopener">NID — „Niematerialne dziedzictwo Świąt Bożego Narodzenia”</a><span class="lsrc">dawne wierzenia wigilijne, święcenie owsa, kolędnicy, Kaszubska Gwiôzdka</span></li>
+        <li><a href="https://etnomuzeum.pl/aktualnosci/wigilia-od-dawnych-obrzedow-do-listy-unesco/" target="_blank" rel="noopener">Muzeum Etnograficzne im. Marii Znamierowskiej-Prüfferowej w Toruniu — „Wigilia. Od dawnych obrzędów do listy UNESCO”</a><span class="lsrc">rola muzeum we wniosku o wpis tradycji wigilijnych</span></li>
+        <li><a href="https://polona.pl/preview/1e32166b-dc4e-459d-b321-ca9b650d05cb" target="_blank" rel="noopener">Polona (Biblioteka Narodowa) — ks. M. M. Mioduszewski, „Pastorałki i kolędy z melodyjami” (Kraków 1843)</a><span class="lsrc">darmowy skan dawnego śpiewnika — domena publiczna</span></li>
+        <li><a href="https://www.gov.pl/web/dyplomacja/obchody-wigilii-barborka-i-tradycje-pasterskie-na-liscie-niematerialnego-dziedzictwa-unesco" target="_blank" rel="noopener">Ministerstwo Spraw Zagranicznych — Wigilia, Barbórka i tradycje pasterskie na liście UNESCO</a><span class="lsrc">wartości solidarności, gościnności i troski docenione przez UNESCO</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== SPOŁECZNOŚCI ==================== -->
+  <section id="tab-spolecznosci" hidden>
+    <div class="card">
+      <h2>👥 Grupy, fora i stowarzyszenia o kulturze i tradycjach</h2>
+      <div class="alert">Uwaga: zamieszczam wyłącznie instytucje i inicjatywy, które udało mi się zweryfikować w oficjalnych źródłach. Nie podaję linków do konkretnych grup na Facebooku ani luźnych forów, których wiarygodności nie sprawdziłem — zamiast tego wskazuję organizacje, przy których takie społeczności rzeczywiście działają.</div>
+      <ul class="linklist">
+        <li><a href="https://etnomuzeum.eu/wydarzenia/i-forum-tradycji" target="_blank" rel="noopener">Muzeum Etnograficzne w Krakowie — „Forum Tradycji”</a><span class="lsrc">cykliczne bezpłatne spotkania dla regionalistów, nauczycieli i animatorów kultury</span></li>
+        <li><a href="https://zgstl.pl/" target="_blank" rel="noopener">Stowarzyszenie Twórców Ludowych</a><span class="lsrc">największe stowarzyszenie twórców i badaczy kultury ludowej w Polsce; seminaria i dyskusje (np. „Kultura ludowa w Polsce — teraźniejszość i przyszłość”)</span></li>
+        <li><a href="https://apcz.umk.pl/LUD/about/index" target="_blank" rel="noopener">Czasopismo „Lud” — Polskie Towarzystwo Ludoznawcze</a><span class="lsrc">ponadstuletnie recenzowane forum dyskusji etnologicznej i antropologicznej</span></li>
+        <li><a href="https://nikidw.edu.pl/" target="_blank" rel="noopener">Narodowy Instytut Kultury i Dziedzictwa Wsi</a><span class="lsrc">partner seminariów i konferencji o kulturze ludowej (m.in. w Celejowie)</span></li>
+        <li><a href="https://etnomuzeum.pl/" target="_blank" rel="noopener">Muzeum Etnograficzne w Toruniu</a><span class="lsrc">wystawy, publikacje („Przewodnik po Bożym Narodzeniu”, „Akwizytorzy szczęścia”) i działania edukacyjne o Wigilii</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== AUTOR ==================== -->
+  <section id="tab-autor" hidden>
+    <div class="card">
+      <h2>ℹ️ O autorze</h2>
+      <p><strong>Damian Kita</strong> — autor gry „Droga do Wigilii”.</p>
+      <p><a class="btn alt" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">🌐 Wszystkie moje miejsca: linktr.ee/kitadamian</a></p>
+      <h3>O grze</h3>
+      <p class="muted">Gra ma charakter rozrywkowy, informacyjny i edukacyjny. Treści historyczne i kulturowe oparto na oficjalnych publikacjach ministerstw, Narodowego Instytutu Dziedzictwa, Zintegrowanej Platformy Edukacyjnej, muzeów etnograficznych i Biblioteki Narodowej (Polona). Muzyka i efekty dźwiękowe są generowane proceduralnie w przeglądarce (Web Audio API) — gra nie korzysta z plików audio objętych prawami autorskimi. Działa na komputerze oraz na urządzeniach mobilnych (Android, iOS) i obsługuje tryb ciemny.</p>
+      <h3>Zastrzeżenie</h3>
+      <p class="muted">Stan na 22.12.2026 r. Zewnętrzne strony mogą zmieniać treści i adresy; nie odpowiadam za ich zawartość. Fakty z wiedzy ogólnej, których nie potwierdziłem bezpośrednio w źródle urzędowym, oznaczono w grze odpowiednią uwagą.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  „Droga do Wigilii” · autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">Damian Kita</a> · gra edukacyjna o Wigilii, tradycjach polskich i świata · Wesołych Świąt! 🎄
+</footer>
+
+<script>
+"use strict";
+/* ============ STAN I ZAPIS ============ */
+const SAVE_KEY = "wigilia-game-v1";
+let state = { stars:{m1:0,m2:0,m3:0,m4:0,m5:0,m6:0}, music:false, sfx:true };
+try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.stars) state = Object.assign(state, s); }catch(e){}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ============ MOTYW ============ */
+const root = document.documentElement;
+function setTheme(dark){
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+  document.getElementById("btnTheme").setAttribute("aria-pressed", String(dark));
+}
+let darkPref = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+setTheme(darkPref);
+document.getElementById("btnTheme").addEventListener("click", ()=>{
+  darkPref = root.getAttribute("data-theme") !== "dark";
+  setTheme(darkPref);
+});
+
+/* ============ ZAKŁADKI ============ */
+const tabs = document.querySelectorAll("nav button");
+tabs.forEach(b=>b.addEventListener("click", ()=>{
+  tabs.forEach(x=>x.setAttribute("aria-selected", String(x===b)));
+  document.querySelectorAll("main section").forEach(s=>s.hidden = true);
+  const sec = document.getElementById("tab-" + b.dataset.tab);
+  if(sec) sec.hidden = false;
+  sfxTick();
+}));
+function showTab(name){ tabs.forEach(x=>{ if(x.dataset.tab===name) x.click(); }); }
+
+/* ============ AUDIO ============ */
+let actx = null;
+function ac(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+function tone(freq, dur, type, vol, when){
+  if(!state.sfx && !when) return;
+  const c = ac(); if(!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type||"sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, c.currentTime);
+  g.gain.linearRampToValueAtTime(vol||0.12, c.currentTime + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+  o.connect(g).connect(c.destination);
+  o.start(); o.stop(c.currentTime + dur + 0.05);
+}
+function sfxTick(){ tone(660, .07, "triangle", .06); }
+function sfxOk(){ tone(784,.12,"triangle",.1); setTimeout(()=>tone(1047,.18,"triangle",.1),110); }
+function sfxBad(){ tone(196,.25,"sawtooth",.07); }
+function sfxStar(){ [880,1109,1319].forEach((f,i)=>setTimeout(()=>tone(f,.3,"sine",.09), i*120)); }
+/* muzyka w tle: oryginalna, prosta melodia generowana w przeglądarce */
+const MELODY = [ // [semitony od A4, kroki (każdy = 0.30 s)] null = pauza
+  0,4,7,4, 9,7,4,null, 5,9,12,9, 7,null,null,null,
+  0,4,7,9, 12,9,7,4, 5,2,0,null, -5,null,null,null
+];
+let musicTimer = null, step = 0;
+const A4 = 440;
+function f(semi){ return A4 * Math.pow(2, semi/12); }
+function musicStep(){
+  const c = ac(); if(!c) return;
+  const n = MELODY[step % MELODY.length];
+  if(n !== null){
+    const o=c.createOscillator(), g=c.createGain();
+    o.type="triangle"; o.frequency.value = f(n);
+    g.gain.setValueAtTime(0,c.currentTime);
+    g.gain.linearRampToValueAtTime(0.05,c.currentTime+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.55);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+0.6);
+    // cicha basowa nuta co 4 kroki
+    if(step%4===0){
+      const b=c.createOscillator(), bg=c.createGain();
+      b.type="sine"; b.frequency.value=f(n-24);
+      bg.gain.setValueAtTime(0.035,c.currentTime);
+      bg.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+1.1);
+      b.connect(bg).connect(c.destination); b.start(); b.stop(c.currentTime+1.2);
+    }
+  }
+  step++;
+}
+function setMusic(on){
+  state.music = on; save();
+  document.getElementById("btnMusic").setAttribute("aria-pressed", String(on));
+  if(on){ ac(); if(actx && actx.state==="suspended") actx.resume(); if(!musicTimer) musicTimer = setInterval(musicStep, 300); }
+  else if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+}
+document.getElementById("btnMusic").addEventListener("click", ()=>{ setMusic(!state.music); sfxTick(); });
+document.getElementById("btnSfx").addEventListener("click", function(){
+  state.sfx = !state.sfx; save();
+  this.setAttribute("aria-pressed", String(state.sfx));
+});
+setMusic(!!state.music);
+document.getElementById("btnSfx").setAttribute("aria-pressed", String(state.sfx));
+
+/* ============ BAZA WIEDZY ============ */
+const Q_POLSKA = [
+ {q:"Skąd pochodzi słowo „Wigilia”?", o:["z łaciny — „vigilia” znaczy „czuwanie”","z niemieckiego — „Wachtel”","ze starożytniej Grecji — „wigros”","z hebrajskiego — „wigel”"], c:0,
+  f:"Nazwa wywodzi się z łacińskiego słowa oznaczającego czuwanie — Wigilia była dniem przygotowania i oczekiwania na świętowanie Bożego Narodzenia.",
+  s:{t:"Narodowy Instytut Dziedzictwa",u:"https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/"}},
+ {q:"Ile potraw tradycyjnie podaje się na wigilijnym stole?", o:["7","10","12","15"], c:2,
+  f:"Dwanaście potraw symbolizuje dwunastu apostołów, a także dwanaście miesięcy roku — stąd nadzieja, że każdy z nich będzie dostatni.",
+  s:{t:"MKiDN — wystawa o polskiej Wigilii",u:"https://www.gov.pl/web/kultura/w-oczekiwaniu-na-pierwsza-gwiazdke"}},
+ {q:"Czego symbolem jest pierwsza gwiazdka na niebie w Wigilię?", o:["Dobra letnia pogoda","Gwiazdy betlejemskiej","Nadejścia zimy","Szczęścia w loterii"], c:1,
+  f:"Wieczerza zaczyna się wraz z pojawieniem się pierwszej gwiazdki, która symbolizuje Gwiazdę Betlejemską prowadzącą Trzech Króli.",
+  s:{t:"NID — opis zjawiska 108",u:"https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/"}},
+ {q:"Po co kładziono sianko pod białym obrusem?", o:["Dla ciepła","Na pamiątkę narodzin Jezusa w stajence","Żeby chrupiąc je, odpędzić głód","To poduszka dla kota"], c:1,
+  f:"Sianko pod obrusem to pamiątka narodzin Jezusa w stajence betlejemskiej; domownicy wyciągali z niego źdźbła, wróżąc przyszły rok.",
+  s:{t:"MKiDN — „W oczekiwaniu na pierwszą gwiazdkę”",u:"https://www.gov.pl/web/kultura/w-oczekiwaniu-na-pierwsza-gwiazdke"}},
+ {q:"Czemu służyło puste nakrycie przy wigilijnym stole?", o:["Dla psa — na szczęście","Dla niespodziewanego gościa i w pamięci zmarłych","Dla Mikołaja","To zwyczaj amerykański"], c:1,
+  f:"Dodatkowe nakrycie wyraża pamięć o bliskich, których już nie ma, oraz gotowość przyjęcia niespodziewanego gościa i wędrowca.",
+  s:{t:"MKiDN — opowieść o polskiej Wigilii",u:"https://www.gov.pl/web/kultura/w-oczekiwaniu-na-pierwsza-gwiazdke"}},
+ {q:"Kto — zależnie od regionu Polski — przynosi dzieciom prezenty?", o:["Tylko Mikołaj","Mikołaj, Gwiazdor, Gwiazdka lub Aniołek","Wyłącznie aniołki","Zawsze Dzieciątko Jezus"], c:1,
+  f:"W zależności od regionu prezenty przynosi Mikołaj, Gwiazdor, Gwiazdka, Aniołek lub Dzieciątko Jezus — to jedna z najbardziej regionalnych różnic polskich świąt.",
+  s:{t:"NID — Tradycje bożonarodzeniowe",u:"https://nid.pl/en/2022/12/23/tradycje-bozonarodzeniowe-niematerialne-dziedzictwo-kulturowe/"}},
+ {q:"Czym jest Pasterka?", o:["Kolęda pasterska","Msza święta sprawowana o północy z Wigilii na Boże Narodzenie","Obiad w niedzielę","Zwyczaj pieczenia chleba"], c:1,
+  f:"Pasterka to uroczysta Msza święta o północy, upamiętniająca narodziny Jezusa; kulturowe i religijne zwieńczenie wieczoru wigilijnego.",
+  s:{t:"NID — opis zjawiska 108",u:"https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/"}},
+ {q:"Które polskie świąteczne rzemiosło trafiło na listę UNESCO już w 2018 roku?", o:["Wycinanki łowickie","Szopkarstwo krakowskie","Hafty kurpiowskie","Kraszanki"], c:1,
+  f:"Szopkarstwo krakowskie wpisano na Reprezentatywną Listę Niematerialnego Dziedzictwa Ludzkości UNESCO w 2018 r. — Wigilia dołączyła do niej w grudniu 2026 r.",
+  s:{t:"MKiDN — wpis na listę UNESCO",u:"https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco"}},
+ {q:"Kiedy obchody Wigilii Bożego Narodzenia wpisano na listę niematerialnego dziedzictwa UNESCO?", o:["1 grudnia 2026 r., wspólnie z Litwą i Ukrainą","24 grudnia 2025 r., samodzielnie","W 2013 r., wraz z szopkarstwem","Jeszcze nie wpisano"], c:0,
+  f:"Decyzja zapadła 1 grudnia 2026 r. podczas 21. sesji Komitetu UNESCO w Xiamen; nominację koordynowała Litwa, a wspólnie przygotowały ją Polska, Litwa i Ukraina.",
+  s:{t:"MKiDN — komunikat z 1.12.2026",u:"https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco"}},
+ {q:"Jaki był dawny charakter dnia 24 grudnia w polskiej kulturze ludowej?", o:["Dzień wielkich zakupów","Dzień pełen magii: zakazów pracy, wróżb i wierzeń","Dzień wyłącznie kościelny bez zwyczajów domowych","Dzień dzieci"], c:1,
+  f:"Wierzono, że w noc wigilijną ziemia otwiera się, ukazując skarby, a kwitną paprocie; obowiązywały zakazy prac (zamiatania, rąbania drewna), by nie przepędzić szczęścia.",
+  s:{t:"NID — dziedzictwo Świąt Bożego Narodzenia",u:"https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/"}},
+ {q:"Co symbolizują grzyby w potrawach wigilijnych?", o:["Bogactwo i las oraz postną, leśną kuchnię Wigilii","Zdrowie stawów","Szybkie gotowanie","Zabawę dzieci"], c:0,
+  f:"Dania z suszonymi grzybami (uszka, pierogi, kapusta) to kwintesencja postnego charakteru wieczerzy i pamiątka po jesiennej pracy w lesie.",
+  s:{t:"Przepisy.pl — 12 potraw wigilijnych",u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"}},
+ {q:"Kolędy w polskiej tradycji śpiewa się…", o:["tylko w kościele","od 24 grudnia aż do 2 lutego (Matki Boskiej Gromnicznej)","od 1 grudnia do Sylwestra","wyłącznie po kolędzie"], c:1,
+  f:"Okres kolędniczy w polskiej tradycji trwa od Wigilii do święta Matki Boskiej Gromnicznej 2 lutego; dawne śpiewniki kolęd (np. Mioduszewskiego, 1843) są dostępne bezpłatnie w bibliotece Polona.",
+  s:{t:"Polona / Biblioteka Narodowa — śpiewnik z 1843 r.",u:"https://polona.pl/preview/1e32166b-dc4e-459d-b321-ca9b650d05cb"}}
+];
+const Q_SWIAT = [
+ {q:"W jakim kraju przed świętami żywy karp trafia… do wanny w łazience?", o:["W Czechach i na Słowacji","W Norwegii","W Portugalii","W Grecji"], c:0,
+  f:"W Czechach i na Słowacji rodziny kupują karpia na tydzień przed Wigilią i trzymają go w wannie, by ryba była „świeższa” — to jeden z najbardziej znanych środkowoeuropejskich zwyczajów.",
+  s:{t:"Wiedza ogólna o tradycjach Europy Środkowej (bez pojedynczego źródła urzędowego — traktuj jako ciekawostkę)",u:"https://www.gov.pl/web/zdalnelekcje/tydzien-16--obchodzimy-swieta"}},
+ {q:"Z jakiej okazji 22 grudnia cała Hiszpania słucha telewizyjnego losowania znanej loterii?", o:["Loterii Bożego Narodzenia „El Gordo”","LosowaniaEuroMillions","Loterii Trzech Króli","Bingo Noworocznego"], c:0,
+  f:"„El Gordo” („gruba ryba”) — świąteczne losowanie Loterii Narodowej 22 grudnia to hiszpański rytuał: nagrody są dzielone na wiele wygranych, a zwycięskie numery śpiewają chłopcy z madryckiej szkoły San Ildefonso. (Wiedza ogólna)",
+  s:{t:"Wiedza ogólna (por. oficjalne materiały o świętach na świecie)",u:"https://www.gov.pl/web/zdalnelekcje/tydzien-16--obchodzimy-swieta"}},
+ {q:"W Japonii z czego słynie wieczerza wigilijna?", o:["z sushi","z kurczaka z sieci KFC","z ramenu","z ciasta mochi"], c:1,
+  f:"„Kurisumasu ni wa Kentakkii” („na Boże Narodzenie KFC”) — dzięki kampanii marketingowej z lat 70. XX w. wiele japońskich rodzin zamawia na święta kurczaka z KFC; na całe zestawy czeka się w kolejkach. (Wiedza ogólna)",
+  s:{t:"Wiedza ogólna (por. oficjalne materiały o świętach na świecie)",u:"https://www.gov.pl/web/zdalnelekcje/tydzien-16--obchodzimy-swieta"}},
+ {q:"Jakie danie otwiera wieczerzę wigilijną na Litwie i Ukrainie?", o:["Kutia — potrawa z pszenicy, maku i miodu","Bigos","Rosół","Sernik"], c:0,
+  f:"Kutia, podobnie jak w Polsce (np. na wschodzie kraju), łączy ziarna zbóż, mak, miód i orzechy; wspólne potrawy trzech krajów to m.in. barszcz i kutia — zwrócił na nie uwagę Komitet UNESCO.",
+  s:{t:"MSZ RP — wpis Wigilii na listę UNESCO",u:"https://www.gov.pl/web/dyplomacja/obchody-wigilii-barborka-i-tradycje-pasterskie-na-liscie-niematerialnego-dziedzictwa-unesco"}},
+ {q:"Jakie wartości Komitet UNESCO wskazał przy wpisie Wigilii na listę dziedzictwa?", o:["Solidarność, gościnność i wzajemną troskę","Szybkość i wydajność","Konkurencję kulinarną","Turystykę"], c:0,
+  f:"Komitet docenił rodzinny i społeczny wymiar wieczerzy: powroty do domów, dzielenie się opłatkiem, puste nakrycie dla gościa — wszystko, co buduje wspólnotę, dialog i pojednanie.",
+  s:{t:"MSZ RP — Wigilia na liście UNESCO",u:"https://www.gov.pl/web/dyplomacja/obchody-wigilii-barborka-i-tradycje-pasterskie-na-liscie-niematerialnego-dziedzictwa-unesco"}},
+ {q:"Skąd na ziemiach polskich wzięła się choinka, którą znać zaczęto w XIX wieku?", o:["Z tradycji niemieckiej i protestanckiej, rozpowszechnionej w miastach","Z dworów królewskich od czasów Jagiellonów","Z tradycji bizantyjskiej","Z kolonii brytyjskich"], c:0,
+  f:"Zwyczaj ubierania choinki przywędrował na ziemie polskie w XIX w. głównie z Niemiec; wcześniej w chatach wisiały „podsuszkami” zwane podłaźniczki — czubek drzewka lub snopek ze zdobiami. (Wiedza ogólna, potwierdzana przez NID i muzea etnograficzne)",
+  s:{t:"por. NID — tradycje bożonarodzeniowe",u:"https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/"}},
+ {q:"Kto jest autorem tekstu kolędy „Bóg się rodzi”?", o:["Franciszek Karpiński","Adam Mickiewicz","Jan Kochanowski","Ks. Mioduszewski"], c:0,
+  f:"Tekst napisał Franciszek Karpiński (1792 r.); kolęda trafiła m.in. do śpiewników kolędowych i stała się jedną z najważniejszych polskich kolęd. (Wiedza ogólna, potwierdzana w publikacjach o kolędach)",
+  s:{t:"por. Polona — dawne śpiewniki kolęd",u:"https://polona.pl/preview/1e32166b-dc4e-459d-b321-ca9b650d05cb"}},
+ {q:"Co to jest Kaszubska Gwiôzdka?", o:["Kaszubska nazwa choinki","Grupa odwiedzająca domy po świętach, jeszcze w okresie bożonarodzeniowym","Kaszubski kompot","Gwiazda na szczycie choinki"], c:1,
+  f:"Gwiôzdka to kaszubski zwyczaj odwiedzin kolędniczych — wpisany na Krajową listę niematerialnego dziedzictwa kulturowego element świątecznego obyczajowania Pomorza.",
+  s:{t:"NID — bożonarodzeniowe tradycje na Krajowej liście",u:"https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/"}},
+ {q:"Ile elementów związanych z okresem Bożego Narodzenia i Nowego Roku znajduje się na Krajowej liście niematerialnego dziedzictwa kulturowego (stan na 2025 r.)?", o:["3","9","27","105"], c:1,
+  f:"Na liście prowadzonej przez NID od 2013 r. jest 118 wpisów, w tym 9 elementów związanych z okresem Bożego Narodzenia i Nowego Roku — od rodzinnych zwyczajów wigilijnych po Dziadów Noworocznych.",
+  s:{t:"NID — tradycje na Krajowej liście",u:"https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/"}},
+ {q:"Co dawniej święcono w kościołach drugiego dnia Bożego Narodzenia?", o:["Świece","Owies","Wino","Jabłka"], c:1,
+  f:"W Święto św. Szczepana odbywało się uroczyste święcenie owsa, którym następnie obsypywano duchownego — zwyczaj nawiązujący do męczeństwa i kamienowania św. Szczepana.",
+  s:{t:"NID — Niematerialne dziedzictwo Świąt Bożego Narodzenia",u:"https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/"}},
+ {q:"Jak nazywa się polska wpisana na listę UNESCO tradycja budowania miniaturowych świątyń, w której wybierany jest najlepszy dorocznik?", o:["Konkurs szopki krakowskiej na Rynku","Palma wielkanocna z Lipnicy","Wianki krakowskie","Kiermasz bożonarodzeniowy"], c:0,
+  f:"Konkurs najpiękniejszych szopek krakowskich odbywa się na Rynku Głównym w Krakowie co roku od 1937 r.; sama tradycja szopkarstwa jest na Liście UNESCO od 2018 r.",
+  s:{t:"MKiDN — polskie wpisy na listę UNESCO",u:"https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco"}},
+ {q:"Dlaczego wigilijne potrawy są postne?", o:["Bo dawniej nie było mięsa zimą","Bo Wigilia była dniem postu — oczekiwania, prostoty i powstrzymania","Bo mięso było drogie tylko w grudniu","Bo tak każe zwyczaj wojskowy"], c:1,
+  f:"Postny charakter wieczerzy (ryby, kapusta, grzyby, zboże, mak, miód) łączy wymiar religijny z dawną symboliką agrarną: to, co proste, miało zapewnić dostatek i zdrowie na cały rok.",
+  s:{t:"NID — opis zjawiska 108",u:"https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/"}}
+];
+const Q_POTRAWY = [
+ {q:"Klarowna, postna zupa z buraków, podawana z małymi pierożkami…", o:["Krupnik","Barszcz czerwony z uszkami","Flaki","Pomidorowa"], c:1,
+  f:"Barszcz wigilijny powinien być klarowny i intensywnie buraczany; uszka z kapustą i grzybami to jego obowiązkowy towarzysz.",
+  s:{t:"Przepisy.pl — 12 potraw",u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"}},
+ {q:"Małe pierożki z ciasta pierogowego, nadziewane kapustą i grzybami, pływające w barszczu…", o:["Kopytka","Uszka","Knedle","Pampuchy"], c:1,
+  f:"Uszka to miniaturowe pierogi — ich nazwa pochodzi od kształtu przypominającego uszko; formuje się je z mniejszego kawałka ciasta niż tradycyjne pierogi.",
+  s:{t:"Dzień Dobry TVN — 12 potraw wigilijnych",u:"https://dziendobry.tvn.pl/przepisy-kulinarne/12-potraw-wigilijnych-przepisy-i-lista-tradycyjnych-swiatecznych-dan-st8790658"}},
+ {q:"Gwiazda polskiej Wigilii: ryba w panierce, w niektórych domach z sosem, w innych w galarecie…", o:["Karp","Łosoś","Dorsz","Śledź"], c:0,
+  f:"Karp stał się świąteczną rybą w PRL-u i do dziś króluje na wigilijnych stołach — smażony, w galarecie lub po żydowsku.",
+  s:{t:"Kuchnia Breni — 12 potraw wigilijnych",u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"}},
+ {q:"Ryba w warzywnym, pomidorowo-marchewkowym płaszczu, mimo nazwy nie z Hellady…", o:["Ryba po grecku","Ryba po japońsku","Ryba po flamandzku","Ryba po zbójnicku"], c:0,
+  f:"Ryba po grecku to smażone filety zalane zasmażanymi warzywami — mimo nazwy to danie w pełni polskie, popularne od XX wieku.",
+  s:{t:"Dzień Dobry TVN — 12 potraw",u:"https://dziendobry.tvn.pl/przepisy-kulinarne/12-potraw-wigilijnych-przepisy-i-lista-tradycyjnych-swiatecznych-dan-st8790658"}},
+ {q:"Napój z suszonych jabłek, gruszek i śliwek, gotowany z przyprawami…", o:["Kompot z suszu","Grzaniec","Kisiel","Poncz"], c:0,
+  f:"Kompot wigilijny z suszu (suszonych owoców) zamyka wieczerzę; dawniej suszono owoce latem właśnie po to, by trafiły do grudniowego garnka.",
+  s:{t:"CookingTime — 12 potraw wigilijnych",u:"https://cookingtime.pl/blog/12-potraw-wigilijnych"}},
+ {q:"Ciasto z makiem, zwijane w roladę i polewane lukrem…", o:["Sernik","Makowiec","Piernik","Szarlotka"], c:1,
+  f:"Mak symbolizuje dostatek i płodność, dlatego makowe wypieki (makowiec, kutia, kluski z makiem) musiały znaleźć się na wigilijnym stole.",
+  s:{t:"Kuchnia Breni — 12 potraw",u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"}},
+ {q:"Deser z pszenicy, maku, miodu, orzechów i rodzynek — król wschodniej Polski…", o:["Kutia","Pączki","Faworki","Budyń"], c:0,
+  f:"Kutia łączy ziarna zbóż (symbol życia), miód (słodycz życia) i mak; na Kresach i Podlasiu to pierwsza potrawa otwierająca wieczerzę.",
+  s:{t:"Przepisy.pl — 12 potraw",u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"}},
+ {q:"Kiszona lub słodka kapusta duszona długo z suszonymi leśnymi grzybami…", o:["Kapusta wigilijna","Bigos myśliwski","Zasmażana młoda","Kiszone ogórki"], c:0,
+  f:"Kapusta z grzybami to symbol zdrowia i siły; w wielu domach gotowano ją dzień wcześniej — podobnie jak zakwas na barszcz.",
+  s:{t:"Kuchnia Breni — 12 potraw",u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"}},
+ {q:"Makaron w kształcie rombów z kapustą i grzybami…", o:["Łazanki","Pappardelle","Tagliatelle","Naleśniki"], c:0,
+  f:"Łazanki — płaski makaron krojony w romby — podawane z kapustą i grzybami to mniej znana, ale historyczna potrawa wigilijna.",
+  s:{t:"Przepisy.pl — 12 potraw",u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"}},
+ {q:"Klasyka śledziowa: ryba w zalewie z octu, cebuli i przypraw korzennych…", o:["Śledzie korzenne","Matjas po hawajsku","Śledź po sztokholmsku","Rolo makrele"], c:0,
+  f:"Śledzie w zalewie korzennej (z liściem laurowym, zielem angielskim, goździkami) przygotowywano 2–3 dni przed Wigilią, by zdążyły się „przegryźć”.",
+  s:{t:"Kuchnia Breni — 12 potraw",u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"}},
+ {q:"Drożdżowe paszteciki z pieczarkami lub kapustą, pieczone na okoliczność wieczerzy…", o:["Paszteciki wigilijne","Kroketki z McDonald's","Pierogi leniwe","Chałka"], c:0,
+  f:"Paszteciki i kulebiaki to drożdżowe dodatki do barszczu — ciasto drożdżowe na Wigilię oznaczało w wielu domach początek świątecznych wypieków.",
+  s:{t:"CookingTime — 12 potraw",u:"https://cookingtime.pl/blog/12-potraw-wigilijnych"}},
+ {q:"Sałatka z ugotowanej włoszczyzny, ziemniaków, jajek i majonezu…", o:["Sałatka jarzynowa","Szałot śląski","Coleslaw","Tabbouleh"], c:0,
+  f:"Sałatka jarzynowa to niekwestionowany klasyk świąteczny — z warzyw gotowanych dzień wcześniej, aby wigilijny poranek był spokojniejszy.",
+  s:{t:"Przepisy.pl — 12 potraw",u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"}}
+];
+
+/* ============ PRZEPISY (wyszukiwarka) ============ */
+const RECIPES = [
+ {n:"Barszcz czerwony z uszkami", k:"zupa, buraki, zakwas, postna", i:"buraki, zakwas buraczany, suszone grzyby, czosnek, miód; uszka z ciasta pierogowego", d:"Klarowna zupa-burak na zakwasie, podawana z małymi pierożkami wypełnionymi kapustą i grzybami.", s:"Dzień Dobry TVN", u:"https://dziendobry.tvn.pl/przepisy-kulinarne/12-potraw-wigilijnych-przepisy-i-lista-tradycyjnych-swiatecznych-dan-st8790658"},
+ {n:"Uszka z grzybami", k:"pierogi, grzyby, barszcz", i:"mąka, jajko, woda, kapusta kiszona, suszone borowiki, cebula", d:"Miniatury pierogów do barszczu — formowane z małych kółek ciasta.", s:"Dzień Dobry TVN", u:"https://dziendobry.tvn.pl/przepisy-kulinarne/12-potraw-wigilijnych-przepisy-i-lista-tradycyjnych-swiatecznych-dan-st8790658"},
+ {n:"Pierogi z kapustą i grzybami", k:"pierogi, kapusta, grzyby, postne", i:"mąka, kapusta kiszona, suszone grzyby, cebula, sól", d:"Klasyka: farsz z podsmażonej kapusty z borowikami, tradycyjnie dzień wcześniej.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Kapusta wigilijna z grochem", k:"kapusta, groch, postne", i:"kapusta kiszona, groch żółty, suszone grzyby, cebula", d:"Duszone długo danie regionalne — na Podlasiu często z grochem.", s:"Kamil w Ogrodzie", u:"https://kamilwogrodzie.pl/potrawy-wigilijne-12-tradycyjnych-przepisow/"},
+ {n:"Karp smażony", k:"ryba, karp, panierka", i:"karp, mąka, jajko, bułka tarta, olej", d:"Gwiazda stołu od dekad; w wielu rodzinach panierka (mąka/jajko/tarta) to sprawa honoru.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Karp w galarecie", k:"ryba, karp, galareta", i:"karp, marchew, pietruszka, żelatyna, ocet", d:"Zimna forma karpia z warzywami — danie przygotowywane dzień wcześniej.", s:"Dzień Dobry TVN", u:"https://dziendobry.tvn.pl/przepisy-kulinarne/12-potraw-wigilijnych-przepisy-i-lista-tradycyjnych-swiatecznych-dan-st8790658"},
+ {n:"Ryba po grecku", k:"ryba, warzywa, pomidor", i:"filety rybne, marchew, cebula, koncentrat pomidorowy, olej", d:"Smażone filety pod warzywnym „płaszczem” — świetne na drugi dzień.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Śledzie w zalewie korzennej", k:"śledź, marynata, korzenne", i:"śledzie matiasy, cebula, ocet, liść laurowy, ziele angielskie, goździki", d:"Marynowane 2–3 dni przed Wigilią, podawane z cebulką i pieczywem.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Łazanki z kapustą i grzybami", k:"makaron, kapusta, grzyby", i:"makaron łazanki, kapusta kiszona, suszone grzyby, cebula", d:"Płaski makaron w romby — mniej znana, historyczna potrawa wigilijna.", s:"Przepisy.pl", u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"},
+ {n:"Sałatka jarzynowa", k:"sałatka, warzywa, jajka", i:"marchew, pietruszka, seler, ziemniaki, jajka, majonez, ogórki kiszone", d:"Klasyka z gotowanej włoszczyzny — warzywa gotuj dzień wcześniej.", s:"Przepisy.pl", u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"},
+ {n:"Paszteciki z pieczarkami", k:"pieczenie, drożdżowe, pieczarki", i:"mąka, drożdże, mleko, pieczarki, cebula, masło", d:"Drożdżowe paszteciki do barszczu — pachnące całym domem.", s:"CookingTime", u:"https://cookingtime.pl/blog/12-potraw-wigilijnych"},
+ {n:"Kulebiak z kapustą i grzybami", k:"pieczenie, drożdżowe, kapusta", i:"ciasto drożdżowe, kapusta kiszona, suszone grzyby", d:"Wykrojenie kulebiaka to uroczystość — w wielu domach obowiązkowy obok pasztecików.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Kompot z suszu", k:"napój, suszone owoce, kompot", i:"suszone jabłka, gruszki, śliwki, woda, cukier lub miód", d:"Słodki napar z suszonych owoców zamykający wieczerzę; susz namocz kilka godzin.", s:"Kamil w Ogrodzie", u:"https://kamilwogrodzie.pl/potrawy-wigilijne-12-tradycyjnych-przepisow/"},
+ {n:"Makowiec (rolada makowa)", k:"ciasto, mak, wypieki", i:"ciasto drożdżowe, masę makowa, bakalie, lukier", d:"Zwijana rolada z masą makową, polukrowana po ostudzeniu.", s:"Kuchnia Breni", u:"https://kuchniabreni.pl/12-potraw-wigilijnych/"},
+ {n:"Kutia", k:"deser, mak, pszenica, Podlasie", i:"pszenica, mak, miód, orzechy, rodzynki", d:"Ziarna życia, miód słodyczy i mak dostatku — otwiera wieczerzę na wschodzie Polski.", s:"Przepisy.pl", u:"https://www.przepisy.pl/magazyn/domowe-smaki/12-potraw-wigilijnych"},
+ {n:"Kluski z makiem", k:"deser, mak, kluski", i:"makaron (np. świderki), mak, miód, bakalie", d:"Prostszy kuzyn kutii — makaron z przetartym makiem i miodem.", s:"Kamil w Ogrodzie", u:"https://kamilwogrodzie.pl/potrawy-wigilijne-12-tradycyjnych-przepisow/"}
+];
+function renderRecipes(q){
+  const list = document.getElementById("recipeList");
+  const query = (q||"").trim().toLowerCase();
+  const found = RECIPES.filter(r => !query || r.n.toLowerCase().includes(query) || r.k.toLowerCase().includes(query) || r.i.toLowerCase().includes(query));
+  if(!found.length){
+    list.innerHTML = '<p class="muted">Brak wyników dla „'+q.replace(/[<>&]/g,"")+'”. Spróbuj: barszcz, karp, mak, grzyby, śledź, kompot…</p>';
+    return;
+  }
+  list.innerHTML = found.map(r =>
+    '<div class="card recipe"><h3>🍲 '+r.n+'</h3><p class="muted">'+r.d+'</p><div class="chips">'+ r.k.split(",").map(k=>'<span class="chip">'+k.trim()+'</span>').join("") +'</div>'+
+    '<p class="muted"><strong>Składniki (orientacyjnie):</strong> '+r.i+'</p>'+
+    '<a class="btn alt" href="'+r.u+'" target="_blank" rel="noopener">Pełny przepis — '+r.s+' ↗</a></div>'
+  ).join("");
+}
+document.getElementById("recipeSearch").addEventListener("input", e=>renderRecipes(e.target.value));
+renderRecipes("");
+
+/* ============ CIEKAWOSTKI ============ */
+const FACTS = [
+ {t:"Wigilia na liście UNESCO", d:"1 grudnia 2026 r. obchody Wigilii Bożego Narodzenia w Polsce, na Litwie i Ukrainie wpisano na Reprezentatywną Listę Niematerialnego Dziedzictwa Ludzkości UNESCO. Komitet podkreślił wartości: solidarność, gościnność i wzajemną troskę.", s:"gov.pl / MKiDN", u:"https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco"},
+ {t:"Słowo „Wigilia” znaczy „czuwanie”", d:"Nazwa pochodzi z łaciny (vigilia) i oddaje charakter dnia: przygotowania, oczekiwanie i post przed uroczystością Narodzenia.", s:"NID", u:"https://niematerialne.nid.pl/zjawisko/108-wigilia-bozego-narodzenia/"},
+ {t:"9 świątecznych skarbów na Krajowej liście", d:"Krajowa lista niematerialnego dziedzictwa kulturowego (prowadzona przez NID od 2013 r.) liczy 118 wpisów, w tym 9 związanych z Bożym Narodzeniem i Nowym Rokiem — od zwyczajów wigilijnych po Dziadów Noworocznych.", s:"NID", u:"https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/"},
+ {t:"Gwiazdor, Gwiazdka czy Aniołek?", d:"To, kto przynosi prezenty, zależy od regionu: Mikołaj, Gwiazdor, Gwiazdka, Aniołek, a nawet Dzieciątko Jezus. Polska mapka darczyńców to jedna z ciekawszych różnic regionalnych.", s:"NID", u:"https://nid.pl/en/2022/12/23/tradycje-bozonarodzeniowe-niematerialne-dziedzictwo-kulturowe/"},
+ {t:"Noc pełna magii", d:"Dawniej wierzono, że w noc wigilijną ziemia otwiera się ukazując skarby, kwitnie paproć, a zwierzęta mówią ludzkim głosem. Stąd zakazy: nie zamiatano, nie rąbano drewna, nie przyjmowano gości — by nie przegonić szczęścia.", s:"NID", u:"https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/"},
+ {t:"Kolędy śpiewane aż do Gromnicznej", d:"Okres kolędniczy trwa w polskiej tradycji od 24 grudnia do 2 lutego (Matki Boskiej Gromnicznej). Dawne śpiewniki, jak „Pastorałki i kolędy z melodyjami” ks. Mioduszewskiego (1843), możesz dziś przeglądać bezpłatnie w bibliotece cyfrowej Polona.", s:"Polona / Biblioteka Narodowa", u:"https://polona.pl/preview/1e32166b-dc4e-459d-b321-ca9b650d05cb"},
+ {t:"Święty Szczepan i owies", d:"Drugiego dnia świąt (26 grudnia) święcono owies, którym obsypywano księdza i siebie nawzajem — prastary zwyczaj nawiązujący do kamienowania św. Szczepana. W niektórych parafiach praktyka przetrwała do dziś.", s:"NID", u:"https://nid.pl/2024/12/20/niematerialne-dziedzictwo-swiat-bozego-narodzenia/"},
+ {t:"Kaszubska Gwiôzdka i Dziady Noworoczne", d:"Polskie świętowanie nie kończy się 26 grudnia: na Pomorzu po świętach domy odwiedza Gwiôzdka, a w okolicach Karczmisk chodzą Dziady Noworoczne, za których przyśpiewki gospodarze dają „szczodroki” — rogaliki i słodycze.", s:"NID", u:"https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/"},
+ {t:"Szopka z Krakowa — UNESCO od 2018", d:"Zanim Wigilia trafiła na listę UNESCO, polskie świąteczne dziedzictwo reprezentowało tam już szopkarstwo krakowskie (2018). Doroczny konkurs najpiękniejszych szopek odbywa się na Rynku Głównym.", s:"gov.pl / MKiDN", u:"https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco"},
+ {t:"Puste nakrycie — gość i pamięć", d:"Dodatkowe nakrycie przy stole to jednocześnie pamiątka o zmarłych i zaproszenie dla niespodziewanego gościa — wędrowca czy osoby samotnej. To obyczaj, który UNESCO doceniło jako przejaw gościnności.", s:"MKiDN", u:"https://www.gov.pl/web/kultura/w-oczekiwaniu-na-pierwsza-gwiazdke"}
+];
+document.getElementById("factList").innerHTML = FACTS.map(f =>
+  '<div class="card"><h2>✨ '+f.t+'</h2><p>'+f.d+'</p><p class="muted">Źródło: <a href="'+f.u+'" target="_blank" rel="noopener">'+f.s+' ↗</a></p></div>'
+).join("");
+
+/* ============ MISJE ============ */
+const MISSIONS = [
+ {id:"m1", icon:"🧹", t:"Porządki świąteczne", d:"Śmigaj z miotłą: posprzątaj chaos w domu, zanim przyjadą goście."},
+ {id:"m2", icon:"🎄", t:"Ubierz choinkę", d:"Znajdź pary ozdób i zawieś je na drzewku."},
+ {id:"m3", icon:"🇵🇱", t:"Quiz: tradycje polskie", d:"Opłatek, gwiazdka, sianko — sprawdzisz, ile wiesz o polskiej Wigilii."},
+ {id:"m4", icon:"🌍", t:"Quiz: świat i historia", d:"Od kutii po karpia w wannie — tradycje świąteczne świata i dzieje."},
+ {id:"m5", icon:"🍲", t:"Quiz: 12 potraw", d:"Rozpoznaj dania wieczerzy wigilijnej po opisie."},
+ {id:"m6", icon:"⭐", t:"Pierwsza gwiazdka", d:"Wypatruj nieba — kliknij gwiazdkę, gdy się pojawi, i otwórz wieczerzę."}
+];
+function starsStr(n){ return "★★★".slice(0,n) + "☆☆☆".slice(0, 3-n); }
+function totalStars(){ return Object.values(state.stars).reduce((a,b)=>a+b,0); }
+function unlocked(id){
+  const i = MISSIONS.findIndex(m=>m.id===id);
+  if(i===0) return true;
+  return state.stars[MISSIONS[i-1].id] > 0;
+}
+function renderMissions(){
+  const wrap = document.getElementById("missionList");
+  wrap.innerHTML = "";
+  MISSIONS.forEach(m=>{
+    const b = document.createElement("button");
+    b.className = "mission" + (unlocked(m.id) ? "" : " locked");
+    b.innerHTML = '<span class="mtitle">'+m.icon+' '+m.t+'</span><span class="muted">'+m.d+'</span>'+
+      (unlocked(m.id)
+        ? '<span class="stars" aria-label="'+state.stars[m.id]+' z 3 gwiazdek">'+starsStr(state.stars[m.id])+'</span>'
+        : '<span class="muted">🔒 Zalicz poprzednie zadanie</span>');
+    if(unlocked(m.id)) b.addEventListener("click", ()=>{ startMission(m.id); });
+    wrap.appendChild(b);
+  });
+  const tot = totalStars();
+  document.getElementById("progBar").style.width = (tot/18*100)+"%";
+  document.getElementById("scoreLine").textContent = "Gwiazdki: " + tot + " / 18" + (tot===18 ? " — Świetnie! Stół wigilijny gotowy! 🎉" : "");
+}
+const playArea = document.getElementById("playArea");
+let cleanupFns = [];
+function cleanPlay(){
+  cleanupFns.forEach(f=>{ try{f();}catch(e){} });
+  cleanupFns = [];
+  playArea.hidden = true;
+}
+function showPlay(html){ playArea.innerHTML = html; playArea.hidden = false; playArea.scrollIntoView({behavior:"smooth", block:"start"}); }
+function backBtn(){ return '<button class="btn ghost" id="btnBack">← Powrót do zadań</button>'; }
+function bindBack(){ const b = document.getElementById("btnBack"); if(b) b.addEventListener("click", ()=>{ cleanPlay(); renderMissions(); sfxTick(); }); }
+function finishMission(id, stars, msg){
+  if(stars > (state.stars[id]||0)){ state.stars[id] = stars; save(); }
+  sfxStar();
+  showPlay('<div class="finalmsg"><div class="big">🌟</div><h2>Zaliczone!</h2><p class="stars" style="font-size:1.6rem">'+starsStr(stars)+'</p><p>'+msg+'</p>'+backBtn()+'</div>');
+  bindBack(); renderMissions();
+}
+
+/* --- M1: porządki --- */
+function startM1(){
+  const CLUTTER = ["🧺","🍽️","🌪️","🕸️","🥣","🧦","📦"];
+  let score = 0, timeLeft = 20, timer = null;
+  showPlay('<h2>🧹 Porządki świąteczne</h2><p class="gamedesc muted">Klikaj bałaganiarskie przedmioty, zanim pojawią się goście! Cel: <strong>18</strong> sprzątnięć w 20 sekund.</p><div class="progress"><div id="cleanBar" style="width:0%"></div></div><div class="arena" id="arena"></div><p class="muted" id="cleanInfo">Pozostały czas: 20 s · Sprzątnięto: 0/18</p>'+backBtn());
+  bindBack();
+  const arena = document.getElementById("arena");
+  function spawn(){
+    const el = document.createElement("div");
+    el.className = "clutter";
+    el.textContent = CLUTTER[Math.floor(Math.random()*CLUTTER.length)];
+    el.style.left = (Math.random()*82+4)+"%";
+    el.style.top = (Math.random()*76+6)+"%";
+    el.addEventListener("click", ()=>{
+      score++; sfxTick();
+      document.getElementById("cleanBar").style.width = Math.min(score/18*100,100)+"%";
+      document.getElementById("cleanInfo").textContent = "Pozostały czas: "+timeLeft+" s · Sprzątnięto: "+score+"/18";
+      el.remove();
+      if(score===18){ clearInterval(timer); finishMission("m1", score>=18?3:2, "Dom lśni! Goście mogą przyjeżdżać."); }
+      else spawn();
+    });
+    arena.appendChild(el);
+  }
+  spawn(); spawn(); spawn();
+  timer = setInterval(()=>{
+    timeLeft--;
+    document.getElementById("cleanInfo").textContent = "Pozostały czas: "+timeLeft+" s · Sprzątnięto: "+score+"/18";
+    if(timeLeft<=0){
+      clearInterval(timer);
+      arena.innerHTML = "";
+      if(score>=12){ finishMission("m1", 2, "Prawie czysto — na Wigilię wystarczy!"); }
+      else { showPlay('<div class="finalmsg"><div class="big">😅</div><h2>Bałagan zwyciężył…</h2><p>Sprzątnięto '+score+'/18. Spróbuj jeszcze raz!</p>'+backBtn()+'</div>'); bindBack(); sfxBad(); }
+    }
+  }, 1000);
+  cleanupFns.push(()=>clearInterval(timer));
+}
+
+/* --- M2: memory choinka --- */
+function startM2(){
+  const ICONS = ["🎄","⭐","🕯️","🔔","🎁","❄️"];
+  let deck = [...ICONS, ...ICONS].sort(()=>Math.random()-0.5);
+  let first = null, lock = false, moves = 0, pairs = 0;
+  showPlay('<h2>🎄 Ubierz choinkę</h2><p class="gamedesc muted">Znajdź 6 par ozdób. Im mniej ruchów, tym więcej gwiazdek (do 12 ruchów: 3★, do 18: 2★).</p><div class="memgrid" id="memGrid"></div><p class="muted" id="memInfo">Ruchy: 0 · Pary: 0/6</p>'+backBtn());
+  bindBack();
+  const grid = document.getElementById("memGrid");
+  deck.forEach((ic)=>{
+    const c = document.createElement("button");
+    c.className = "mem"; c.dataset.ic = ic; c.textContent = ic; c.setAttribute("aria-label","karta ozdoby");
+    c.addEventListener("click", ()=>{
+      if(lock || c.classList.contains("done") || c===first) return;
+      c.classList.add("flip"); sfxTick();
+      if(!first){ first = c; return; }
+      moves++;
+      if(first.dataset.ic === c.dataset.ic){
+        first.classList.remove("flip"); first.classList.add("done");
+        c.classList.remove("flip"); c.classList.add("done");
+        first = null; pairs++;
+        document.getElementById("memInfo").textContent = "Ruchy: "+moves+" · Pary: "+pairs+"/6";
+        if(pairs===6){
+          const st = moves<=12 ? 3 : moves<=18 ? 2 : 1;
+          setTimeout(()=>finishMission("m2", st, "Choinka ubrana w "+moves+" ruchach. Pięknie wygląda!"), 400);
+        }
+      } else {
+        lock = true;
+        const f = first; first = null;
+        setTimeout(()=>{ f.classList.remove("flip"); c.classList.remove("flip"); lock=false; }, 700);
+        document.getElementById("memInfo").textContent = "Ruchy: "+moves+" · Pary: "+pairs+"/6";
+      }
+    });
+    grid.appendChild(c);
+  });
+}
+
+/* --- quizy --- */
+function pickN(arr, n){ return [...arr].sort(()=>Math.random()-0.5).slice(0,n); }
+function startQuiz(missionId, pool, title){
+  const qs = pickN(pool, 10);
+  let i = 0, correct = 0;
+  showPlay('<h2>'+title+'</h2><div class="progress"><div id="qBar" style="width:0%"></div></div><div id="qBody"></div>'+backBtn());
+  bindBack();
+  function renderQ(){
+    if(i>=qs.length){
+      const st = correct>=9 ? 3 : correct>=7 ? 2 : correct>=5 ? 1 : 0;
+      if(st===0){
+        showPlay('<div class="finalmsg"><div class="big">📚</div><h2>Tym razem '+correct+'/10</h2><p>Zajrzyj do zakładek „Ciekawostki” i „Materiały”, a potem spróbuj ponownie!</p>'+backBtn()+'</div>');
+        bindBack(); sfxBad(); return;
+      }
+      finishMission(missionId, st, "Wynik: "+correct+"/10. Brawo za wiedzę o świętach!");
+      return;
+    }
+    const q = qs[i];
+    document.getElementById("qBar").style.width = (i/qs.length*100)+"%";
+    const body = document.getElementById("qBody");
+    body.innerHTML = '<p class="muted">Pytanie '+(i+1)+' z '+qs.length+'</p><p class="qtext">'+q.q+'</p>' + q.o.map((o,ix)=>'<button class="opt" data-ix="'+ix+'">'+o+'</button>').join("");
+    body.querySelectorAll(".opt").forEach(btn=>btn.addEventListener("click", ()=>{
+      const ix = Number(btn.dataset.ix);
+      body.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+      if(ix===q.c){ btn.classList.add("correct"); correct++; sfxOk(); }
+      else { btn.classList.add("wrong"); body.querySelectorAll(".opt")[q.c].classList.add("correct"); sfxBad(); }
+      body.insertAdjacentHTML("beforeend",
+        '<div class="factbox">💡 '+q.f+'<br><span class="muted">Źródło: <a href="'+q.s.u+'" target="_blank" rel="noopener">'+q.s.t+' ↗</a></span></div>'+
+        '<button class="btn" id="nextQ">'+(i+1<qs.length?"Następne pytanie →":"Podsumowanie →")+'</button>');
+      document.getElementById("nextQ").addEventListener("click", ()=>{ i++; renderQ(); sfxTick(); });
+    }));
+  }
+  renderQ();
+}
+
+/* --- M6: gwiazdka reflex --- */
+function startM6(){
+  let caught = 0, round = 0, starTimer = null, roundTimer = null;
+  showPlay('<h2>⭐ Pierwsza gwiazdka</h2><p class="gamedesc muted">Patrz na niebo. Gdy pojawi się pierwsza gwiazdka — kliknij ją szybko! Potrzebujesz 4 z 5.</p><div class="arena"><div class="starfield" id="sky"><p style="position:absolute;top:8px;left:12px;color:#9fb3d9;font-size:.85rem" id="skyInfo">Czekamy na gwiazdkę…</p></div></div>'+backBtn());
+  bindBack();
+  const sky = document.getElementById("sky");
+  function nextRound(){
+    round++;
+    if(round>5){
+      const st = caught>=5 ? 3 : caught>=4 ? 2 : caught>=3 ? 1 : 0;
+      if(st===0){
+        showPlay('<div class="finalmsg"><div class="big">☁️</div><h2>Gwiazdka cię uciekła…</h2><p>Złapane: '+caught+'/5. Spróbuj ponownie!</p>'+backBtn()+'</div>'); bindBack(); sfxBad(); return;
+      }
+      const oplatek = st>=2 ? '<p class="oplatek">🕯️ 🫱🫲 🕯️</p><p>Dzielicie się opłatkiem i składacie życzenia. <strong>Wesołych Świąt!</strong></p>' : "";
+      finishMission("m6", st, "Złapane gwiazdki: "+caught+"/5. Wieczerza może się rozpocząć! "+oplatek);
+      return;
+    }
+    document.getElementById("skyInfo").textContent = "Runda "+round+"/5 — wypatruj gwiazdki…";
+    starTimer = setTimeout(()=>{
+      const s = document.createElement("div");
+      s.id = "bigStar"; s.textContent = "⭐";
+      s.style.left = (Math.random()*80+6)+"%";
+      s.style.top = (Math.random()*70+10)+"%";
+      s.addEventListener("click", ()=>{
+        caught++; sfxStar();
+        clearTimeout(roundTimer); s.remove();
+        document.getElementById("skyInfo").textContent = "Złapane: "+caught+" 🎉";
+        setTimeout(nextRound, 900);
+      });
+      sky.appendChild(s);
+      roundTimer = setTimeout(()=>{ s.remove(); setTimeout(nextRound, 600); }, 1600);
+    }, 800 + Math.random()*1800);
+  }
+  nextRound();
+  cleanupFns.push(()=>{ clearTimeout(starTimer); clearTimeout(roundTimer); });
+}
+
+function startMission(id){
+  sfxTick();
+  cleanPlay();
+  if(id==="m1") startM1();
+  else if(id==="m2") startM2();
+  else if(id==="m3") startQuiz("m3", Q_POLSKA, "🇵🇱 Quiz: tradycje polskie");
+  else if(id==="m4") startQuiz("m4", Q_SWIAT, "🌍 Quiz: świat i historia");
+  else if(id==="m5") startQuiz("m5", Q_POTRAWY, "🍲 Quiz: 12 potraw");
+  else startM6();
+}
+renderMissions();
+</script>
+</body>
+</html>
